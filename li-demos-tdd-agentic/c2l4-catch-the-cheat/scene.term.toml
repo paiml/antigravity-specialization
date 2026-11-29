@@ -3,7 +3,7 @@ schema_version = 1
 
 [contract]
 name = "tdd-agentic-c2l4"
-description = "Lesson c2l4 (c2l4-catch-the-cheat), run for real from its own run.sh. No agent turn is used."
+description = "Lesson c2l4 (c2l4-catch-the-cheat), run from run-plain.sh (no agent, no agy). No agent turn is used."
 
 [session]
 command = ["bash", "--norc", "--noprofile", "-i"]
@@ -36,7 +36,7 @@ send = ["text:clear", "enter"]
 mark = "step-1"
 
 [[step]]
-send = ["text:./run.sh", "enter"]
+send = ["text:./run-plain.sh", "enter"]
 
 [[step]]
 wait_for = "LESSON-STATUS"
@@ -57,10 +57,10 @@ extra_deny = []
 
 [source]
 repo = "paiml/antigravity-specialization"
-commit = "5c4ad8b0e3324e318ba741b8f980b08185c64581"
+commit = "4f22bb2ee557ef134376b94207225ed794c273f0"
 command = ["bash", "--norc", "--noprofile", "-i"]
 workdir = "."
 
 [[source.shown]]
-path = "run.sh"
-sha256 = "921f86321519b5d8ec20df3aa093e50cca04c1bd2ce30db129392cadaa586b69"
+path = "run-plain.sh"
+sha256 = "2eaf54f3fc8091ce6e55adfcda60d134e6048661f1dd43c9de4a2dd7a8cefecd"
