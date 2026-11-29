@@ -221,7 +221,7 @@ expect_eq "cov: executable lines of the fixture" "$("$root/scripts/cov.sh" "$cv/
 # agy_step outcomes (stub AGY_BIN only)
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=denied "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "auto-denied exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"
-expect_eq "auto-denied retries: 3 attempts used" "$(echo "$out" | grep -c 'agent attempts used: 3')" "1"
+expect_eq "auto-denied is not retried: 1 attempt used" "$(echo "$out" | grep -c 'agent attempts used: 1')" "1"
 case "$out" in *"verify the agent's work"*) no "auto-denied: verify.sh must not be called" ;; *) ok "auto-denied: verify.sh is not called" ;; esac
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=empty "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "empty output with exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"

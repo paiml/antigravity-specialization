@@ -72,18 +72,12 @@ agy_step() {
 # Runs the agent on BASE_STAGE and verifies its work. When the agent cannot run, the same check is
 # run on a hand-written REFERENCE solution so the check itself is still shown (labelled as such).
 agent_lesson() {
-  local d r attempt=0
-  # agy soft-denies a tool call in print mode and still exits 0; retry such a run in a fresh work dir, at most 3 times.
-  while [ "$attempt" -lt 3 ]; do
-    attempt=$((attempt + 1))
-    d=$(new_work agent)
-    stage_into "$d" "$1"
-    agy_step "$d" "$ROOT/prompts/$2"
-    [ "$AGY_DENIED" = 1 ] || break
-    banner "attempt $attempt auto-denied: fresh work dir"
-  done
-  AGY_ATTEMPTS=$attempt
-  printf 'agent attempts used: %s\n' "$AGY_ATTEMPTS"
+  local d r
+  # One attempt per run: agy soft-denies a tool call in print mode and still exits 0, so a denied run is FAILED, never retried.
+  d=$(new_work agent)
+  stage_into "$d" "$1"
+  agy_step "$d" "$ROOT/prompts/$2"
+  printf 'agent attempts used: 1\n'
   case "$AGY_STATUS" in
     RAN)
       banner "verify the agent's work"
