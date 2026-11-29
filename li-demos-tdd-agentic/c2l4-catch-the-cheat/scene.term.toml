@@ -56,7 +56,7 @@ theme = "rmedia-dark"
 extra_deny = []
 
 [source]
-repo = "paiml/demo-tdd-agentic-antigravity"
+repo = "paiml/antigravity-specialization"
 commit = "5c4ad8b0e3324e318ba741b8f980b08185c64581"
 command = ["bash", "--norc", "--noprofile", "-i"]
 workdir = "."
