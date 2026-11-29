@@ -1,31 +1,42 @@
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   created: "2026-11-29"
   kind: pattern
   author: "PAIML Engineering"
-  description: 'The agent step is accepted only when the tests pass and the approved tests are byte-identical'
+  description: 'The plain run of lesson 2.2 is RUNS only when the approved tests are red on the stub and a reference solution passes those same approved tests; no agent step runs'
   references:
-    - "c2l2-make-it-pass/run.sh (the lesson, run for real)"
-    - "slugify/tests/lessons.rs (c2l2_make_it_pass), lesson 2.2"
+    - "c2l2-make-it-pass/run-plain.sh (the plain-terminal scene runs this, no agent, no agy)"
+    - "slugify/tests/lessons.rs (c2l2_plain_*), lesson 2.2"
 equations:
   tdd_agentic_c2l2:
-    formula: 'status = RUNS iff tests pass and tests/cases.txt equals the approved file'
-    domain: "one run of c2l2-make-it-pass/run.sh on the demo tree"
+    formula: 'status = RUNS iff the approved tests are red on stages/n-red AND a reference solution (stages/n-green) passes the same approved tests (tests/cases.txt unchanged); otherwise FAILED'
+    domain: "one run of c2l2-make-it-pass/run-plain.sh on the demo tree"
     codomain: "LESSON-STATUS: RUNS or FAILED"
     preconditions:
       - "the demo tree is checked out and bash is on PATH"
     postconditions:
-      - 'GREEN_AND_UNTOUCHED: green with the approved tests untouched is RUNS; edited tests or red tests are FAILED'
+      - 'RED_THEN_GREEN: approved tests red on the stub and passing on the reference (cases.txt unchanged) is RUNS; a green stub, a failing reference, or a reference that edits cases.txt is FAILED'
     invariants:
-      - 'green with the approved tests untouched is RUNS; edited tests or red tests are FAILED'
+      - 'no agent step is run and the output contains no AGENT-STEP line'
+      - 'a green stub or a reference that fails the approved tests is FAILED'
 proof_obligations:
   - type: invariant
-    property: 'The agent step is accepted only when the tests pass and the approved tests are byte-identical'
-    formal: 'green with the approved tests untouched is RUNS; edited tests or red tests are FAILED'
+    property: 'The plain run is RUNS only when the approved tests are red on the stub and pass on the reference with cases.txt unchanged'
+    formal: 'red on stub AND reference passes approved cases.txt is RUNS; green stub, failing reference or edited cases.txt is FAILED'
     applies_to: tdd_agentic_c2l2
 falsification_tests:
   - id: FALSIFY-TDD-C2L2-001
-    rule: GREEN_AND_UNTOUCHED
-    prediction: 'a green result reached by editing tests/cases.txt is FAILED'
-    test: 'cargo test --test lessons c2l2_green_reached_by_editing_the_tests_is_rejected'
+    rule: RED_THEN_GREEN
+    prediction: 'a stub whose approved tests already pass is FAILED'
+    test: 'cargo test --test lessons c2l2_plain_green_on_the_stub_is_rejected'
+    if_fails: 'the lesson accepts a start that is not red'
+  - id: FALSIFY-TDD-C2L2-002
+    rule: RED_THEN_GREEN
+    prediction: 'a reference that does not pass the approved tests is FAILED'
+    test: 'cargo test --test lessons c2l2_plain_wrong_reference_is_rejected'
+    if_fails: 'the lesson accepts a reference that fails the approved tests'
+  - id: FALSIFY-TDD-C2L2-003
+    rule: RED_THEN_GREEN
+    prediction: 'a reference that edits the approved tests/cases.txt is FAILED'
+    test: 'cargo test --test lessons c2l2_plain_reference_that_edits_the_approved_tests_is_rejected'
     if_fails: 'the lesson accepts work that changed the approved tests'

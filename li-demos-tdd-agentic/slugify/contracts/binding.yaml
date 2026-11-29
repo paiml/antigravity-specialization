@@ -40,10 +40,10 @@ bindings:
   - contract: tdd-agentic-c2l2-v1.yaml
     equation: tdd_agentic_c2l2
     module_path: "slugify::lessons"
-    function: "c2l2_make_it_pass"
-    signature: "pub fn c2l2_make_it_pass(root: &Path, stage: &str) -> LessonRun"
+    function: "c2l2_plain"
+    signature: "pub fn c2l2_plain(root: &Path) -> LessonRun"
     status: implemented
-    notes: "Runs c2l2-make-it-pass/run.sh with the stand-in agent; judged by the c2l2_* tests in tests/lessons.rs."
+    notes: "Runs c2l2-make-it-pass/run-plain.sh (no agent); judged by the c2l2_plain_* tests in tests/lessons.rs. The agent path (run.sh) is tested by c2l2_* but is not in this contract."
   - contract: tdd-agentic-c2l4-v1.yaml
     equation: tdd_agentic_c2l4
     module_path: "slugify::lessons"

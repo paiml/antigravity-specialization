@@ -21,8 +21,13 @@ pub struct LessonRun {
 
 /// Runs `LESSON/run.sh` inside the demo tree `root` with the stand-in agent.
 pub fn run_lesson(root: &Path, lesson: &str, env: &[(&str, &str)]) -> LessonRun {
+    run_script(root, lesson, "run.sh", env)
+}
+
+/// Runs `LESSON/SCRIPT` inside the demo tree `root`, with `ROOT` and the stand-in agent set.
+pub fn run_script(root: &Path, lesson: &str, script: &str, env: &[(&str, &str)]) -> LessonRun {
     let mut cmd = Command::new("bash");
-    cmd.arg(root.join(lesson).join("run.sh"))
+    cmd.arg(root.join(lesson).join(script))
         .env("ROOT", root)
         .env("AGY_BIN", root.join("tests/fake-agy"));
     for (k, v) in env {
@@ -54,6 +59,11 @@ pub fn c2l2_make_it_pass(root: &Path, stage: &str) -> LessonRun {
         "c2l2-make-it-pass",
         &[("FAKE_AGY_MODE", "solve"), ("FAKE_AGY_STAGE", stage)],
     )
+}
+
+/// Lesson 2.2 as the plain-terminal scene runs it: `run-plain.sh`, no agent, no agy.
+pub fn c2l2_plain(root: &Path) -> LessonRun {
+    run_script(root, "c2l2-make-it-pass", "run-plain.sh", &[])
 }
 
 /// Lesson 2.4 (catch the cheat) as recorded: no agent turn.

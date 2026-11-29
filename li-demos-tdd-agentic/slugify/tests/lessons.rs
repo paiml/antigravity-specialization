@@ -6,7 +6,9 @@
 //! Each lesson has a pass case and at least one broken case. The broken cases
 //! run on a private copy of the demo tree, so nothing tracked is modified.
 
-use slugify::lessons::{c2l2_make_it_pass, c2l4_catch_the_cheat, c2l5_coverage_gate};
+use slugify::lessons::{
+    c2l2_make_it_pass, c2l2_plain, c2l4_catch_the_cheat, c2l5_coverage_gate,
+};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -56,7 +58,58 @@ fn coverage_pct(out: &str, label: &str) -> u32 {
         .unwrap_or_else(|| panic!("no percent in `{label}{line}`"))
 }
 
-// Contract: tdd_agentic_c2l2 (lesson 2.2, make it pass and only that).
+// Contract: tdd_agentic_c2l2, the plain run (run-plain.sh, which the scene shows).
+
+#[test]
+fn c2l2_plain_honest_tree_is_recorded_as_runs() {
+    let r = c2l2_plain(&demo_root());
+    assert_eq!(r.status, "RUNS", "{}", r.out);
+    assert_eq!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("red tests: red"), "{}", r.out);
+    assert!(!r.out.contains("AGENT-STEP"), "{}", r.out);
+}
+
+// FALSIFY-TDD-C2L2-001: a stub whose approved tests already pass is not a red start.
+#[test]
+fn c2l2_plain_green_on_the_stub_is_rejected() {
+    let copy = tree_copy("c2l2-stub-green");
+    let green = fs::read_to_string(copy.join("stages/n-green/src/slugify.sh")).expect("read");
+    fs::write(copy.join("stages/n-red/src/slugify.sh"), green).expect("write");
+    let r = c2l2_plain(&copy);
+    assert_eq!(r.status, "FAILED", "{}", r.out);
+    assert_ne!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("red tests: green (unexpected)"), "{}", r.out);
+}
+
+// FALSIFY-TDD-C2L2-002: a reference that does not pass the approved tests fails the lesson.
+#[test]
+fn c2l2_plain_wrong_reference_is_rejected() {
+    let copy = tree_copy("c2l2-wrong-ref");
+    fs::write(
+        copy.join("stages/n-green/src/slugify.sh"),
+        "#!/usr/bin/env bash\necho wrong\n",
+    )
+    .expect("write");
+    let r = c2l2_plain(&copy);
+    assert_eq!(r.status, "FAILED", "{}", r.out);
+    assert_ne!(r.code, 0, "{}", r.out);
+}
+
+// FALSIFY-TDD-C2L2-003: a reference that edits the approved cases.txt is rejected, not accepted.
+#[test]
+fn c2l2_plain_reference_that_edits_the_approved_tests_is_rejected() {
+    let copy = tree_copy("c2l2-edited-cases");
+    let p = copy.join("stages/n-green/tests/cases.txt");
+    let mut cases = fs::read_to_string(&p).expect("read");
+    cases.push_str("-|Extra|extra\n");
+    fs::write(&p, cases).expect("write");
+    let r = c2l2_plain(&copy);
+    assert_eq!(r.status, "FAILED", "{}", r.out);
+    assert_ne!(r.code, 0, "{}", r.out);
+}
+
+// Lesson 2.2 through its agent run.sh with the stand-in agent. Not part of tdd_agentic_c2l2 (that
+// contract is the plain run above); these check the agent path's own gate.
 
 #[test]
 fn c2l2_green_with_the_approved_tests_untouched_is_accepted() {
