@@ -41,19 +41,24 @@ agy_pin() {
 }
 
 # agy_step DIR PROMPTFILE: one non-interactive agent turn inside DIR.
-# Sets AGY_STATUS to RAN, BLOCKED-quota, BLOCKED-auth or FAILED. No login is ever attempted.
+# Sets AGY_STATUS to RAN, BLOCKED-quota, BLOCKED-auth or FAILED, and AGY_DENIED=1 when agy
+# refused a tool call (print mode soft-denies and exits 0). No login is ever attempted.
 agy_step() {
   local out="$1/.agy-out" rc
+  AGY_DENIED=0
   banner "agent step: agy --mode accept-edits --print"
   (cd "$1" && timeout "${AGY_TIMEOUT:-900}" "$AGY_BIN" --mode accept-edits --add-dir "$1" --print="$(cat "$2")") >"$out" 2>&1
   rc=$?
   if grep -q 'RESOURCE_EXHAUSTED' "$out"; then
     AGY_STATUS=BLOCKED-quota
+  elif grep -Eq 'auto-denied|no output produced' "$out"; then
+    AGY_STATUS=FAILED
+    AGY_DENIED=1
   elif grep -Eqi 'unauthenticated|not logged in|sign in|login required' "$out"; then
     AGY_STATUS=BLOCKED-auth
-  elif grep -q 'auto-denied' "$out"; then
-    AGY_STATUS=FAILED
   elif [ "$rc" -ne 0 ]; then
+    AGY_STATUS=FAILED
+  elif [ -z "$(tr -d '[:space:]' <"$out")" ]; then
     AGY_STATUS=FAILED
   else
     AGY_STATUS=RAN
@@ -67,10 +72,18 @@ agy_step() {
 # Runs the agent on BASE_STAGE and verifies its work. When the agent cannot run, the same check is
 # run on a hand-written REFERENCE solution so the check itself is still shown (labelled as such).
 agent_lesson() {
-  local d r
-  d=$(new_work agent)
-  stage_into "$d" "$1"
-  agy_step "$d" "$ROOT/prompts/$2"
+  local d r attempt=0
+  # agy soft-denies a tool call in print mode and still exits 0; retry such a run in a fresh work dir, at most 3 times.
+  while [ "$attempt" -lt 3 ]; do
+    attempt=$((attempt + 1))
+    d=$(new_work agent)
+    stage_into "$d" "$1"
+    agy_step "$d" "$ROOT/prompts/$2"
+    [ "$AGY_DENIED" = 1 ] || break
+    banner "attempt $attempt auto-denied: fresh work dir"
+  done
+  AGY_ATTEMPTS=$attempt
+  printf 'agent attempts used: %s\n' "$AGY_ATTEMPTS"
   case "$AGY_STATUS" in
     RAN)
       banner "verify the agent's work"

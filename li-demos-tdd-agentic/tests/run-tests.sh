@@ -218,5 +218,22 @@ EOF
 printf 'COV|/x/fixture.sh|3|\nCOV|/x/fixture.sh|5|\nCOV|/x/fixture.sh|7|\n' >"$cv/trace"
 expect_eq "cov: executable lines of the fixture" "$("$root/scripts/cov.sh" "$cv/trace" "$fx" fixture.sh)" "3 5 60 missed: 9 19"
 
+# agy_step outcomes (stub AGY_BIN only)
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=denied "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "auto-denied exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"
+expect_eq "auto-denied retries: 3 attempts used" "$(echo "$out" | grep -c 'agent attempts used: 3')" "1"
+case "$out" in *"verify the agent's work"*) no "auto-denied: verify.sh must not be called" ;; *) ok "auto-denied: verify.sh is not called" ;; esac
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=empty "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "empty output with exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=solve FAKE_AGY_STAGE=n-green "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "normal agent run is RUNS" "$(echo "$out" | status_of)" "RUNS"
+expect_eq "normal agent run uses one attempt" "$(echo "$out" | grep -c 'agent attempts used: 1')" "1"
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=exit1 "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "exit 1 is FAILED" "$(echo "$out" | status_of)" "FAILED"
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=timeout "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "exit 124 (timeout) is FAILED" "$(echo "$out" | status_of)" "FAILED"
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=quota "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "RESOURCE_EXHAUSTED is BLOCKED-quota" "$(echo "$out" | status_of)" "BLOCKED-quota"
+
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]
