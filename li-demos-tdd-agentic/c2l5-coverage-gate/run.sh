@@ -2,7 +2,8 @@
 set -uo pipefail
 . "$(cd "$(dirname "$0")/.." && pwd)/lib/common.sh"
 # 2.5 Coverage as a gate: line coverage of src/slugify.sh under two test sets.
-cov_of() { # CASES_FILE LABEL
+# cov_of CASES_FILE LABEL: one measurement, printed by cov.sh.
+cov_of() {
   local d trace
   d=$(new_work cov)
   stage_into "$d" n-green

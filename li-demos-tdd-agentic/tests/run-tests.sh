@@ -56,6 +56,8 @@ expect_rc "verify spec fails when src differs" 1 "$root/scripts/verify.sh" "$g" 
 stage_into "$g" spec-only
 expect_rc "verify spec fails without tags" 1 "$root/scripts/verify.sh" "$g" spec stub
 expect_rc "verify rejects an unknown mode" 2 "$root/scripts/verify.sh" "$g" bogus stub
+stage_into "$g" n-green
+expect_rc "verify red fails when the tests pass and src is pinned" 1 "$root/scripts/verify.sh" "$g" red n-green
 
 # spec-lint: a rule without an example is reported
 s=$(new_work s)
@@ -155,6 +157,66 @@ expect_eq "setup: version mismatch is FAILED" "$(echo "$out" | status_of)" "FAIL
 mkdir -p "$root/.run/cap"
 expect_rc "capture.sh runs a lesson" 0 env CAPTURE_DIR="$root/.run/cap" AGY_BIN="$fake" "$root/scripts/capture.sh" c1l0-why-agents-need-tests
 if grep -q '^# exit code: 0' "$root/.run/cap/c1l0-why-agents-need-tests.out"; then ok "capture file records the exit code"; else no "capture file records the exit code"; fi
+
+# property.sh: a slug that is not idempotent is refused
+p=$(new_work prop)
+mkdir -p "$p/tests" "$p/src"
+cp "$root/project/tests/property.sh" "$p/tests/property.sh"
+cat >"$p/src/slugify.sh" <<'EOF'
+#!/usr/bin/env bash
+# not idempotent on purpose: every pass adds an "a"
+printf 'a%s\n' "$(printf '%s' "$1" | tr -cd 'a-z0-9')"
+EOF
+chmod +x "$p/src/slugify.sh"
+expect_rc "property: a non-idempotent slug fails" 1 bash "$p/tests/property.sh"
+out=$(bash "$p/tests/property.sh" 2>&1)
+case "$out" in *'FAIL idempotence'*) ok "property: the idempotence failure is named" ;; *) no "property: the idempotence failure is named" ;; esac
+
+# c3l2 without pv: the lesson says the contract check did not run and still ends RUNS
+out=$(env PATH=/usr/bin:/bin "$root/c3l2-contract-tests/run.sh" 2>&1)
+expect_eq "contract lesson without pv is RUNS" "$(echo "$out" | status_of)" "RUNS"
+if echo "$out" | grep -q 'pv not installed here: contract validation NOT RUN'; then ok "contract lesson says pv is not run"; else no "contract lesson says pv is not run"; fi
+
+# c2l5: a suite that does not reach every line fails the coverage gate (the lesson runs on a copy)
+cp_root=$(new_work gatecopy)
+tar -C "$root" --exclude=./.run -cf - . | tar -C "$cp_root" -xf -
+: >"$cp_root/stages/n-green/tests/cases.txt"
+out=$(env ROOT="$cp_root" "$cp_root/c2l5-coverage-gate/run.sh" 2>&1)
+expect_eq "coverage gate fails below 100 percent" "$(echo "$out" | status_of)" "FAILED"
+
+# c4l1: a hook that accepts a red commit fails the lesson (the lesson runs on a copy)
+hk_root=$(new_work hookcopy)
+tar -C "$root" --exclude=./.run -cf - . | tar -C "$hk_root" -xf -
+printf '#!/usr/bin/env bash\nexit 0\n' >"$hk_root/project/hooks/pre-commit"
+out=$(env ROOT="$hk_root" "$hk_root/c4l1-hooks-and-rules/run.sh" 2>&1)
+expect_eq "a hook that accepts a red commit fails the lesson" "$(echo "$out" | status_of)" "FAILED"
+
+# cov.sh: the classifier counts executable lines the way the awk version did (continuations, keywords, labels, definitions)
+cv=$(new_work cov)
+fx="$cv/fixture.sh"
+cat >"$fx" <<'EOF'
+# comment
+f() {
+  echo one \
+  two
+  echo three
+
+case x in
+  a)
+    echo a ;;
+esac
+;;
+}
+done <"$x"
+else
+then
+do
+fi;
+{
+echo last
+EOF
+printf 'COV|/x/fixture.sh|3|\nCOV|/x/fixture.sh|5|\nCOV|/x/fixture.sh|7|\n' >"$cv/trace"
+expect_eq "cov: executable lines of the fixture" "$("$root/scripts/cov.sh" "$cv/trace" "$fx" fixture.sh)" "3 5 60 missed: 9 19"
 
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

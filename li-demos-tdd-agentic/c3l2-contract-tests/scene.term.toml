@@ -16,7 +16,7 @@ term = "xterm-256color"
 [session.env]
 PS1 = "$ "
 HOME = "/tmp/c2-home"
-PATH = "/home/noah/.cargo/bin:/usr/bin:/bin"
+PATH = "/usr/bin:/bin"
 TZ = "UTC"
 LC_ALL = "C.UTF-8"
 LANG = "C.UTF-8"

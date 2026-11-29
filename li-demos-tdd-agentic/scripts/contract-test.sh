@@ -4,12 +4,14 @@ set -uo pipefail
 dir="$1"
 contract="$2"
 cases="$dir/.contract-cases.txt"
-awk '
-  /^    max: / { max = $2 }
-  /^    in: "/ { s = $0; sub(/^    in: "/, "", s); sub(/"$/, "", s); inp = s }
-  /^    out: "/ { s = $0; sub(/^    out: "/, "", s); sub(/"$/, "", s);
-            if (max == "") max = "-";
-            print max "|" inp "|" s; max = "" }
-' "$contract" >"$cases"
+max=''
+inp=''
+while IFS= read -r line; do
+  case "$line" in
+    '    max: '*) max="${line#'    max: '}" ;;
+    '    in: "'*) inp="${line#'    in: "'}"; inp="${inp%\"}" ;;
+    '    out: "'*) out="${line#'    out: "'}"; out="${out%\"}"; printf '%s|%s|%s\n' "${max:--}" "$inp" "$out"; max='' ;;
+  esac
+done <"$contract" >"$cases"
 echo "contract-test: $(grep -c . "$cases") cases from $(basename "$contract")"
 CASES="$cases" bash "$dir/tests/run.sh"
