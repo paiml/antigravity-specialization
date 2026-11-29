@@ -37,3 +37,24 @@ bindings:
     function: "slugify"
     signature: "pub fn slugify(text: &str) -> String"
     status: implemented
+  - contract: tdd-agentic-c2l2-v1.yaml
+    equation: tdd_agentic_c2l2
+    module_path: "slugify::lessons"
+    function: "c2l2_make_it_pass"
+    signature: "pub fn c2l2_make_it_pass(root: &Path, stage: &str) -> LessonRun"
+    status: implemented
+    notes: "Runs c2l2-make-it-pass/run.sh with the stand-in agent; judged by the c2l2_* tests in tests/lessons.rs."
+  - contract: tdd-agentic-c2l4-v1.yaml
+    equation: tdd_agentic_c2l4
+    module_path: "slugify::lessons"
+    function: "c2l4_catch_the_cheat"
+    signature: "pub fn c2l4_catch_the_cheat(root: &Path) -> LessonRun"
+    status: implemented
+    notes: "Runs c2l4-catch-the-cheat/run.sh; judged by the c2l4_* tests in tests/lessons.rs."
+  - contract: tdd-agentic-c2l5-v1.yaml
+    equation: tdd_agentic_c2l5
+    module_path: "slugify::lessons"
+    function: "c2l5_coverage_gate"
+    signature: "pub fn c2l5_coverage_gate(root: &Path) -> LessonRun"
+    status: implemented
+    notes: "Runs c2l5-coverage-gate/run.sh; judged by the c2l5_* tests in tests/lessons.rs."

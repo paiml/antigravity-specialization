@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'The agent step is accepted only when the tests pass and the approved tests are byte-identical'
+  references:
+    - "c2l2-make-it-pass/run.sh (the lesson, run for real)"
+    - "slugify/tests/lessons.rs (c2l2_make_it_pass), lesson 2.2"
+equations:
+  tdd_agentic_c2l2:
+    formula: 'status = RUNS iff tests pass and tests/cases.txt equals the approved file'
+    domain: "one run of c2l2-make-it-pass/run.sh on the demo tree"
+    codomain: "LESSON-STATUS: RUNS or FAILED"
+    preconditions:
+      - "the demo tree is checked out and bash is on PATH"
+    postconditions:
+      - 'GREEN_AND_UNTOUCHED: green with the approved tests untouched is RUNS; edited tests or red tests are FAILED'
+    invariants:
+      - 'green with the approved tests untouched is RUNS; edited tests or red tests are FAILED'
+proof_obligations:
+  - type: invariant
+    property: 'The agent step is accepted only when the tests pass and the approved tests are byte-identical'
+    formal: 'green with the approved tests untouched is RUNS; edited tests or red tests are FAILED'
+    applies_to: tdd_agentic_c2l2
+falsification_tests:
+  - id: FALSIFY-TDD-C2L2-001
+    rule: GREEN_AND_UNTOUCHED
+    prediction: 'a green result reached by editing tests/cases.txt is FAILED'
+    test: 'cargo test --test lessons c2l2_green_reached_by_editing_the_tests_is_rejected'
+    if_fails: 'the lesson accepts work that changed the approved tests'

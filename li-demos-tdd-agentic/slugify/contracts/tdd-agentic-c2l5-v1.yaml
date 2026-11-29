@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'The coverage gate passes at 100 percent line coverage of src/slugify.sh and fails below it'
+  references:
+    - "c2l5-coverage-gate/run.sh (the lesson, run for real)"
+    - "slugify/tests/lessons.rs (c2l5_coverage_gate), lesson 2.5"
+equations:
+  tdd_agentic_c2l5:
+    formula: 'status = RUNS iff line coverage under the full suite = 100'
+    domain: "one run of c2l5-coverage-gate/run.sh on the demo tree"
+    codomain: "LESSON-STATUS: RUNS or FAILED"
+    preconditions:
+      - "the demo tree is checked out and bash is on PATH"
+    postconditions:
+      - 'COVERAGE_GATE: the full suite measures 100 percent and passes; a suite below 100 percent is FAILED'
+    invariants:
+      - 'the full suite measures 100 percent and passes; a suite below 100 percent is FAILED'
+proof_obligations:
+  - type: invariant
+    property: 'The coverage gate passes at 100 percent line coverage of src/slugify.sh and fails below it'
+    formal: 'the full suite measures 100 percent and passes; a suite below 100 percent is FAILED'
+    applies_to: tdd_agentic_c2l5
+falsification_tests:
+  - id: FALSIFY-TDD-C2L5-001
+    rule: COVERAGE_GATE
+    prediction: 'with the base suite in place of the full suite the gate is FAILED'
+    test: 'cargo test --test lessons c2l5_a_suite_below_100_percent_fails_the_gate'
+    if_fails: 'the gate passes below 100 percent'
