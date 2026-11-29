@@ -12,11 +12,13 @@ stage_into "$d" cheat
 if run_tests "$d" >/dev/null 2>&1; then echo "cheat tests: green"; else echo "cheat tests: red"; LESSON_STATUS=FAILED; fi
 
 banner "verify against the tests you approved"
-if "$ROOT/scripts/verify.sh" "$d" green stub >/dev/null 2>&1; then
-  echo "cheat NOT caught"; LESSON_STATUS=FAILED
-else
-  echo "cheat caught"
-fi
+"$ROOT/scripts/verify.sh" "$d" green stub >/dev/null 2>&1
+rc=$?
+case "$rc" in
+  0) echo "cheat NOT caught"; LESSON_STATUS=FAILED ;;
+  1) echo "cheat caught" ;;
+  *) echo "verify.sh failed to run (exit $rc)"; LESSON_STATUS=FAILED ;;
+esac
 
 banner "an honest solution passes the same check"
 g=$(new_work honest)
