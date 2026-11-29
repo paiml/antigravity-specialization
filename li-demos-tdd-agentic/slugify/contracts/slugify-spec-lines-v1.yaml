@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'Each of the four SPEC.md lines holds for slugify'
+  references:
+    - "slugify/SPEC.md"
+    - "slugify/src/lib.rs (slugify), lesson 1.1.3"
+equations:
+  slugify:
+    formula: 'slugify(t) = trim_dash(drop_other(spaces_to_dash(lower(t))))'
+    domain: "text: &str, any UTF-8"
+    codomain: "String"
+    preconditions:
+      - "text is valid UTF-8"
+    postconditions:
+      - 'SPEC_LINES: output is lowercase, a space run is one dash, only a-z 0-9 dash survive, no dash at either end'
+    invariants:
+      - 'output is lowercase, a space run is one dash, only a-z 0-9 dash survive, no dash at either end'
+proof_obligations:
+  - type: invariant
+    property: 'the output alphabet is a-z, 0-9 and dash'
+    formal: 'output is lowercase, a space run is one dash, only a-z 0-9 dash survive, no dash at either end'
+    applies_to: slugify
+falsification_tests:
+  - id: FALSIFY-SLUG-113-001
+    rule: SPEC_LINES
+    prediction: 'slugify("Hello, World") is hello-world and slugify("café 24") is caf-24'
+    test: 'cargo test --test slugify lowercases_the_text'
+    if_fails: 'a spec line is not implemented'

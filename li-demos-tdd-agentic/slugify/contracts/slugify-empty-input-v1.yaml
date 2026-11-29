@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'Empty, all-punctuation and all-space input gives the empty slug'
+  references:
+    - "slugify/SPEC.md"
+    - "slugify/src/lib.rs (slugify), lesson 2.1.5"
+equations:
+  slugify:
+    formula: 'slugify(t) is empty when t has no a-z, 0-9 or dash character'
+    domain: "text: &str, any UTF-8"
+    codomain: "String"
+    preconditions:
+      - "text is valid UTF-8"
+    postconditions:
+      - 'EMPTY_INPUT: text with no a-z, 0-9 or dash character gives the empty string'
+    invariants:
+      - 'text with no a-z, 0-9 or dash character gives the empty string'
+proof_obligations:
+  - type: invariant
+    property: 'empty in gives empty out'
+    formal: 'text with no a-z, 0-9 or dash character gives the empty string'
+    applies_to: slugify
+falsification_tests:
+  - id: FALSIFY-SLUG-215-001
+    rule: EMPTY_INPUT
+    prediction: 'the empty string, punctuation and spaces all give the empty slug'
+    test: 'cargo test --test slugify the_empty_string_gives_the_empty_slug'
+    if_fails: 'empty input does not give the empty slug'

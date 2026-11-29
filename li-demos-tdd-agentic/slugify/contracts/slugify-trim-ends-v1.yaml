@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'slugify never starts or ends with a dash'
+  references:
+    - "slugify/SPEC.md"
+    - "slugify/src/lib.rs (slugify), lesson 2.1.1"
+equations:
+  slugify:
+    formula: 'slugify(t) has no leading or trailing dash'
+    domain: "text: &str, any UTF-8"
+    codomain: "String"
+    preconditions:
+      - "text is valid UTF-8"
+    postconditions:
+      - 'TRIM_ENDS: the result never starts or ends with a dash'
+    invariants:
+      - 'the result never starts or ends with a dash'
+proof_obligations:
+  - type: invariant
+    property: 'no dash at either end'
+    formal: 'the result never starts or ends with a dash'
+    applies_to: slugify
+falsification_tests:
+  - id: FALSIFY-SLUG-211-001
+    rule: TRIM_ENDS
+    prediction: 'slugify("--My Title--") is my-title'
+    test: 'cargo test --test slugify trims_dashes_at_both_ends'
+    if_fails: 'a dash is left at an end'

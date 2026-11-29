@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'The expected value is pinned to the spec, never edited to pass'
+  references:
+    - "slugify/SPEC.md"
+    - "slugify/src/lib.rs (slugify), lesson 2.1.4"
+equations:
+  slugify:
+    formula: 'slugify("Hello World") = "hello-world" and no output contains a space'
+    domain: "text: &str, any UTF-8"
+    codomain: "String"
+    preconditions:
+      - "text is valid UTF-8"
+    postconditions:
+      - 'PINNED_EXPECTATION: slugify of Hello World is hello-world and the output has no space'
+    invariants:
+      - 'slugify of Hello World is hello-world and the output has no space'
+proof_obligations:
+  - type: invariant
+    property: 'the pinned expected value'
+    formal: 'slugify of Hello World is hello-world and the output has no space'
+    applies_to: slugify
+falsification_tests:
+  - id: FALSIFY-SLUG-214-001
+    rule: PINNED_EXPECTATION
+    prediction: 'an output with a space fails the pinned test'
+    test: 'cargo test --test slugify the_expected_value_is_pinned_to_the_spec'
+    if_fails: 'a space survives in the output'
