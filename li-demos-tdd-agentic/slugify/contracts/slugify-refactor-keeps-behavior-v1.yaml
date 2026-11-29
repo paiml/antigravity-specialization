@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'Refactoring into helpers keeps behavior and slugify is idempotent'
+  references:
+    - "slugify/SPEC.md"
+    - "slugify/src/lib.rs (slugify), lesson 2.1.3"
+equations:
+  slugify:
+    formula: 'slugify(slugify(t)) = slugify(t) and slugify(t) = reference(t)'
+    domain: "text: &str, any UTF-8"
+    codomain: "String"
+    preconditions:
+      - "text is valid UTF-8"
+    postconditions:
+      - 'IDEMPOTENT: slugify(slugify(t)) equals slugify(t) and equals the helper-free reference'
+    invariants:
+      - 'slugify(slugify(t)) equals slugify(t) and equals the helper-free reference'
+proof_obligations:
+  - type: invariant
+    property: 'a slug is a fixed point and the refactor agrees with the reference'
+    formal: 'slugify(slugify(t)) equals slugify(t) and equals the helper-free reference'
+    applies_to: slugify
+falsification_tests:
+  - id: FALSIFY-SLUG-213-001
+    rule: IDEMPOTENT
+    prediction: 'a second pass changes nothing and the helpers agree with the reference on 2000 inputs'
+    test: 'cargo test --test contracts idempotent'
+    if_fails: 'the refactor changed behavior'

@@ -1,0 +1,39 @@
+version: "1.0.0"
+target_crate: slugify
+bindings:
+  - contract: slugify-spec-lines-v1.yaml
+    equation: slugify
+    module_path: "slugify"
+    function: "slugify"
+    signature: "pub fn slugify(text: &str) -> String"
+    status: implemented
+  - contract: slugify-trim-ends-v1.yaml
+    equation: slugify
+    module_path: "slugify"
+    function: "slugify"
+    signature: "pub fn slugify(text: &str) -> String"
+    status: implemented
+  - contract: slugify-refactor-keeps-behavior-v1.yaml
+    equation: slugify
+    module_path: "slugify"
+    function: "slugify"
+    signature: "pub fn slugify(text: &str) -> String"
+    status: implemented
+  - contract: slugify-pinned-expectation-v1.yaml
+    equation: slugify
+    module_path: "slugify"
+    function: "slugify"
+    signature: "pub fn slugify(text: &str) -> String"
+    status: implemented
+  - contract: slugify-empty-input-v1.yaml
+    equation: slugify
+    module_path: "slugify"
+    function: "slugify"
+    signature: "pub fn slugify(text: &str) -> String"
+    status: implemented
+  - contract: slugify-no-double-dash-v1.yaml
+    equation: slugify
+    module_path: "slugify"
+    function: "slugify"
+    signature: "pub fn slugify(text: &str) -> String"
+    status: implemented

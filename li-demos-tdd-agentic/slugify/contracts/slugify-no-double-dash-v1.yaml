@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'A repeated dash collapses to one and no double dash appears'
+  references:
+    - "slugify/SPEC.md"
+    - "slugify/src/lib.rs (slugify), lesson 2.1.6"
+equations:
+  slugify:
+    formula: 'slugify(t) never contains two dashes in a row'
+    domain: "text: &str, any UTF-8"
+    codomain: "String"
+    preconditions:
+      - "text is valid UTF-8"
+    postconditions:
+      - 'NO_DOUBLE_DASH: the result never contains two dashes in a row'
+    invariants:
+      - 'the result never contains two dashes in a row'
+proof_obligations:
+  - type: invariant
+    property: 'no double dash'
+    formal: 'the result never contains two dashes in a row'
+    applies_to: slugify
+falsification_tests:
+  - id: FALSIFY-SLUG-216-001
+    rule: NO_DOUBLE_DASH
+    prediction: 'slugify("Rust --2024") is rust-2024'
+    test: 'cargo test --test slugify collapses_repeated_dashes'
+    if_fails: 'a double dash survives'

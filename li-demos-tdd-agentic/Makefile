@@ -28,3 +28,5 @@ coverage:
 # pv: validate the formal contract (needs the pv binary).
 pv:
 	pv validate contracts/slugify-v1.yaml
+	@for f in slugify/contracts/slugify-*.yaml; do pv validate $$f && pv audit $$f --binding slugify/contracts/binding.yaml || exit 1; done
+	pv verify-bindings slugify/contracts/binding.yaml --crate-name slugify
