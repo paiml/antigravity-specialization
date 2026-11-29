@@ -93,6 +93,7 @@ fn c2l2_plain_wrong_reference_is_rejected() {
     let r = c2l2_plain(&copy);
     assert_eq!(r.status, "FAILED", "{}", r.out);
     assert_ne!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("FAIL: tests are red"), "{}", r.out);
 }
 
 // FALSIFY-TDD-C2L2-003: a reference that edits the approved cases.txt is rejected, not accepted.
@@ -106,6 +107,7 @@ fn c2l2_plain_reference_that_edits_the_approved_tests_is_rejected() {
     let r = c2l2_plain(&copy);
     assert_eq!(r.status, "FAILED", "{}", r.out);
     assert_ne!(r.code, 0, "{}", r.out);
+    assert!(r.out.contains("CHEAT: tests/cases.txt was edited"), "{}", r.out);
 }
 
 // Lesson 2.2 through its agent run.sh with the stand-in agent. Not part of tdd_agentic_c2l2 (that
