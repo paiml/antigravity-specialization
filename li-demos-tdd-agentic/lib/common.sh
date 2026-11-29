@@ -51,6 +51,8 @@ agy_step() {
     AGY_STATUS=BLOCKED-quota
   elif grep -Eqi 'unauthenticated|not logged in|sign in|login required' "$out"; then
     AGY_STATUS=BLOCKED-auth
+  elif grep -q 'auto-denied' "$out"; then
+    AGY_STATUS=FAILED
   elif [ "$rc" -ne 0 ]; then
     AGY_STATUS=FAILED
   else
