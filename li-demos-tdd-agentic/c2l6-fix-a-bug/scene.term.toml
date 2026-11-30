@@ -8,7 +8,7 @@ description = "Lesson 2.1.6: bug report #216 becomes a failing test (red, rust--
 
 [session]
 command = ["bash", "--norc", "--noprofile", "-i"]
-cwd = "work"
+cwd = "li-demos-tdd-agentic/c2l6-fix-a-bug"
 cols = 110
 rows = 34
 host = "none"
@@ -23,6 +23,9 @@ LANG = "C.UTF-8"
 [[step]]
 wait_for = "$"
 timeout_ms = 10000
+
+[[step]]
+send = ["text:./setup.sh ../.run/c2l6-work && cd ../.run/c2l6-work && clear", "enter"]
 
 [[step]]
 mark = "report"
@@ -91,3 +94,13 @@ theme = "rmedia-dark"
 
 [scan]
 extra_deny = []
+
+[source]
+repo = "paiml/antigravity-specialization"
+commit = "2392248bf4258625107952979e2a6e2e4979e87c"
+command = ["bash", "--norc", "--noprofile", "-i"]
+workdir = "li-demos-tdd-agentic/c2l6-fix-a-bug"
+
+[[source.shown]]
+path = "setup.sh"
+sha256 = "6295eb80ca6cf2852788fd15da5c8a083d0676861f3aea2f95c43c0235be4084"
