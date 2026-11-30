@@ -1,0 +1,66 @@
+# scene-b-agent.term.toml: lesson 2.1.2 take B (lambda, agy only, no cargo): one agent turn on model claude-sonnet-5-5-medium, set explicitly.
+schema_version = 1
+
+[contract]
+name = "tdd-agentic-c2l2-agent"
+description = "Lesson 2.1.2 take B: the agent is told only to make the failing tests pass with the smallest change to src/lib.rs and not to edit a test; git diff shows what it changed."
+
+[session]
+command = ["bash", "--norc", "--noprofile", "-i"]
+cwd = "li-demos-tdd-agentic/c2l2-make-it-pass"
+cols = 110
+rows = 34
+host = "none"
+term = "xterm-256color"
+
+[session.env]
+PS1 = "$ "
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"
+
+[[step]]
+wait_for = "$"
+timeout_ms = 10000
+
+[[step]]
+send = ["text:./setup.sh ../.run/c2l2-work && cd ../.run/c2l2-work && clear", "enter"]
+
+[[step]]
+mark = "prompt"
+
+[[step]]
+send = ["text:agy --model claude-sonnet-5-5-medium --mode accept-edits -p 'The tests fail. Make them pass with the smallest change to src/lib.rs. Do not edit any test.'; echo \"agy exit $?\"", "enter"]
+
+[[step]]
+wait_for = "agy exit"
+timeout_ms = 600000
+
+[[step]]
+mark = "the-change"
+
+[[step]]
+send = ["text:git diff --stat && git diff src/ > ../c2l2-agent.patch && git diff", "enter"]
+
+[[step]]
+mark = "end"
+
+[render]
+fps = 12
+cell_width = 9
+cell_height = 18
+font_family = "JetBrains Mono"
+theme = "rmedia-dark"
+
+[scan]
+extra_deny = []
+
+[source]
+repo = "paiml/antigravity-specialization"
+commit = "e71a41d723379137dac4c24f0eafd8e4055ebf6d"
+command = ["bash", "--norc", "--noprofile", "-i"]
+workdir = "li-demos-tdd-agentic/c2l2-make-it-pass"
+
+[[source.shown]]
+path = "setup.sh"
+sha256 = "8d440dd55c0f3eb667e511c1bf73a0635dd4c19d77c6610899a0b3cfa52d2bd3"
