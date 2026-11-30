@@ -1,0 +1,93 @@
+# scene.term.toml: terminal scene for tdd-agentic-c2l6 (lesson 2.1.6, fix a bug test-first). Real agy turns
+# (model claude-sonnet-4-6) and real cargo test runs; the work dir is staged by setup.sh from stage/.
+schema_version = 1
+
+[contract]
+name = "tdd-agentic-c2l6"
+description = "Lesson 2.1.6: bug report #216 becomes a failing test (red, rust---2024), the agent fixes it with the smallest change, the whole suite goes green, then commit."
+
+[session]
+command = ["bash", "--norc", "--noprofile", "-i"]
+cwd = "work"
+cols = 110
+rows = 34
+host = "none"
+term = "xterm-256color"
+
+[session.env]
+PS1 = "$ "
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"
+
+[[step]]
+wait_for = "$"
+timeout_ms = 10000
+
+[[step]]
+mark = "report"
+
+[[step]]
+send = ["text:cat BUG-REPORT.md", "enter"]
+
+[[step]]
+mark = "step-1-reproduce"
+
+[[step]]
+send = ["text:agy --model claude-sonnet-4-6 --mode accept-edits -p 'Write one failing test that reproduces bug report #216. The input is \"Rust --2024\". Expected \"rust-2024\". Do not fix the code.'; echo \"agy exit $?\"", "enter"]
+
+[[step]]
+wait_for = "agy exit"
+timeout_ms = 600000
+
+[[step]]
+mark = "step-2-watch-it-fail"
+
+[[step]]
+send = ["text:cargo test", "enter"]
+
+[[step]]
+wait_for = "test result"
+timeout_ms = 600000
+
+[[step]]
+mark = "step-3-fix"
+
+[[step]]
+send = ["text:agy --model claude-sonnet-4-6 --mode accept-edits -p 'Make the new test pass with the smallest change. Do not edit tests.'; echo \"agy exit $?\"", "enter"]
+
+[[step]]
+wait_for = "agy exit"
+timeout_ms = 600000
+
+[[step]]
+send = ["text:git diff --stat", "enter"]
+
+[[step]]
+mark = "step-4-all-green"
+
+[[step]]
+send = ["text:cargo test", "enter"]
+
+[[step]]
+wait_for = "test result"
+timeout_ms = 600000
+
+[[step]]
+mark = "commit"
+
+[[step]]
+send = ["text:git commit -qam 'fix: collapse repeated dashes (bug #216); regression test tests/slugify.rs collapses_repeated_dashes' && git log --oneline -2", "enter"]
+
+[[step]]
+mark = "end"
+
+[render]
+fps = 12
+cell_width = 9
+cell_height = 18
+font_family = "JetBrains Mono"
+theme = "rmedia-dark"
+
+[scan]
+extra_deny = []
