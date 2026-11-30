@@ -1,0 +1,66 @@
+# scene-a-red.term.toml: lesson 2.1.2 take A (cargo host, never lambda): the approved tests are committed and cargo test is red.
+schema_version = 1
+
+[contract]
+name = "tdd-agentic-c2l2-red"
+description = "Lesson 2.1.2 take A: the approved tests are the last commit and cargo test fails because dashes at the ends are not trimmed."
+
+[session]
+command = ["bash", "--norc", "--noprofile", "-i"]
+cwd = "li-demos-tdd-agentic/c2l2-make-it-pass"
+cols = 110
+rows = 34
+host = "none"
+term = "xterm-256color"
+
+[session.env]
+PS1 = "$ "
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"
+
+[[step]]
+wait_for = "$"
+timeout_ms = 10000
+
+[[step]]
+send = ["text:./setup.sh ../.run/c2l2-work && cd ../.run/c2l2-work && clear", "enter"]
+
+[[step]]
+mark = "approved-tests"
+
+[[step]]
+send = ["text:git log --oneline -1", "enter"]
+
+[[step]]
+mark = "red"
+
+[[step]]
+send = ["text:cargo test", "enter"]
+
+[[step]]
+wait_for = "test result: FAILED"
+timeout_ms = 600000
+
+[[step]]
+mark = "end"
+
+[render]
+fps = 12
+cell_width = 9
+cell_height = 18
+font_family = "JetBrains Mono"
+theme = "rmedia-dark"
+
+[scan]
+extra_deny = []
+
+[source]
+repo = "paiml/antigravity-specialization"
+commit = "e71a41d723379137dac4c24f0eafd8e4055ebf6d"
+command = ["bash", "--norc", "--noprofile", "-i"]
+workdir = "li-demos-tdd-agentic/c2l2-make-it-pass"
+
+[[source.shown]]
+path = "setup.sh"
+sha256 = "8d440dd55c0f3eb667e511c1bf73a0635dd4c19d77c6610899a0b3cfa52d2bd3"
