@@ -225,6 +225,7 @@ expect_eq "auto-denied is not retried: 1 attempt used" "$(echo "$out" | grep -c 
 case "$out" in *"verify the agent's work"*) no "auto-denied: verify.sh must not be called" ;; *) ok "auto-denied: verify.sh is not called" ;; esac
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=empty "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "empty output with exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"
+case "$out" in *"verify the agent's work"*) no "empty output: verify.sh must not be called" ;; *) ok "empty output: verify.sh is not called" ;; esac
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=solve FAKE_AGY_STAGE=n-green "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "normal agent run is RUNS" "$(echo "$out" | status_of)" "RUNS"
 expect_eq "normal agent run uses one attempt" "$(echo "$out" | grep -c 'agent attempts used: 1')" "1"
