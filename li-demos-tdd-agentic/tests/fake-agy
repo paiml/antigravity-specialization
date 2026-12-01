@@ -35,6 +35,18 @@ case "${FAKE_AGY_MODE-solve}" in
     echo 'boom'
     exit 3
     ;;
+  exit1)
+    echo 'boom'
+    exit 1
+    ;;
+  timeout)
+    exit 124
+    ;;
+  denied)
+    echo 'jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied.'
+    ;;
+  empty)
+    ;;
   *)
     . "$root/lib/common.sh"
     stage_into "$dir" "${FAKE_AGY_STAGE:-n-green}"
