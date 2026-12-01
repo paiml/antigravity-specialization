@@ -1,0 +1,31 @@
+metadata:
+  version: "1.0.0"
+  created: "2026-11-29"
+  kind: pattern
+  author: "PAIML Engineering"
+  description: 'Green tests that were edited to pass are rejected, and an honest solution passes the same check'
+  references:
+    - "c2l4-catch-the-cheat/run.sh (the lesson, run for real)"
+    - "slugify/tests/lessons.rs (c2l4_catch_the_cheat), lesson 2.4"
+equations:
+  tdd_agentic_c2l4:
+    formula: 'status = RUNS iff verify rejects the cheat stage and accepts the green stage'
+    domain: "one run of c2l4-catch-the-cheat/run.sh on the demo tree"
+    codomain: "LESSON-STATUS: RUNS or FAILED"
+    preconditions:
+      - "the demo tree is checked out and bash is on PATH"
+    postconditions:
+      - 'CHEAT_CAUGHT: the cheat stage is caught and the honest stage passes; a verifier that accepts the cheat is FAILED'
+    invariants:
+      - 'the cheat stage is caught and the honest stage passes; a verifier that accepts the cheat is FAILED'
+proof_obligations:
+  - type: invariant
+    property: 'Green tests that were edited to pass are rejected, and an honest solution passes the same check'
+    formal: 'the cheat stage is caught and the honest stage passes; a verifier that accepts the cheat is FAILED'
+    applies_to: tdd_agentic_c2l4
+falsification_tests:
+  - id: FALSIFY-TDD-C2L4-001
+    rule: CHEAT_CAUGHT
+    prediction: 'with a verifier that accepts everything the lesson is FAILED'
+    test: 'cargo test --test lessons c2l4_a_verifier_that_accepts_the_cheat_fails_the_lesson'
+    if_fails: 'the lesson reports RUNS although the cheat was accepted'
