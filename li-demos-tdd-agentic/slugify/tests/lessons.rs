@@ -67,6 +67,7 @@ fn c2l2_plain_honest_tree_is_recorded_as_runs() {
     assert_eq!(r.code, 0, "{}", r.out);
     assert!(r.out.contains("red tests: red"), "{}", r.out);
     assert!(!r.out.contains("AGENT-STEP"), "{}", r.out);
+    assert!(!r.out.contains("BLOCKED"), "{}", r.out);
 }
 
 // FALSIFY-TDD-C2L2-001: a stub whose approved tests already pass is not a red start.

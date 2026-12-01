@@ -1,5 +1,5 @@
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   created: "2026-11-29"
   kind: pattern
   author: "PAIML Engineering"
@@ -9,9 +9,9 @@ metadata:
     - "slugify/tests/lessons.rs (c2l2_plain_*), lesson 2.2"
 equations:
   tdd_agentic_c2l2:
-    formula: 'status = RUNS iff the approved tests are red on stages/n-red AND a reference solution (stages/n-green) passes the same approved tests (tests/cases.txt unchanged); otherwise FAILED'
+    formula: 'status = RUNS iff the approved tests are red on stages/n-red AND a reference solution (stages/n-green) passes the same approved tests (tests/cases.txt unchanged; verify.sh green compares only cases.txt, and both stages come from stages/, never from the work tree, so no runner is taken from the work tree); otherwise FAILED'
     domain: "one run of c2l2-make-it-pass/run-plain.sh on the demo tree"
-    codomain: "LESSON-STATUS: RUNS or FAILED"
+    codomain: "LESSON-STATUS: RUNS or FAILED (run-plain.sh only: it never calls agy, so it cannot print BLOCKED-quota or BLOCKED-auth; the agent path run.sh is outside this contract)"
     preconditions:
       - "the demo tree is checked out and bash is on PATH"
     postconditions:
