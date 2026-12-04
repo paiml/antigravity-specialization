@@ -15,7 +15,7 @@ term = "xterm-256color"
 
 [session.env]
 PS1 = "$ "
-HOME = "/tmp/c2-home"
+HOME = "${SCENE_DIR}/home"
 PATH = "/usr/bin:/bin"
 TZ = "UTC"
 LC_ALL = "C.UTF-8"
@@ -57,7 +57,7 @@ extra_deny = []
 
 [source]
 repo = "paiml/demo-tdd-agentic-antigravity"
-commit = "1fa7d9da42dd662b46724975c5d46749769ef234"
+commit = "5c4ad8b0e3324e318ba741b8f980b08185c64581"
 command = ["bash", "--norc", "--noprofile", "-i"]
 workdir = "."
 
