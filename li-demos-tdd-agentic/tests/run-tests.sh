@@ -219,16 +219,21 @@ printf 'COV|/x/fixture.sh|3|\nCOV|/x/fixture.sh|5|\nCOV|/x/fixture.sh|7|\n' >"$c
 expect_eq "cov: executable lines of the fixture" "$("$root/scripts/cov.sh" "$cv/trace" "$fx" fixture.sh)" "3 5 60 missed: 9 19"
 
 # agy_step outcomes (stub AGY_BIN only)
-out=$(AGY_BIN="$fake" FAKE_AGY_MODE=denied "$root/c2l2-make-it-pass/run.sh" 2>&1)
+calls="$(new_work calls)/log"
+: >"$calls"
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=denied FAKE_AGY_LOG="$calls" "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "auto-denied exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"
-expect_eq "auto-denied is not retried: 1 attempt used" "$(echo "$out" | grep -c 'agent attempts used: 1')" "1"
+expect_eq "auto-denied is not retried: 1 agy invocation" "$(wc -l <"$calls" | tr -d ' ')" "1"
 case "$out" in *"verify the agent's work"*) no "auto-denied: verify.sh must not be called" ;; *) ok "auto-denied: verify.sh is not called" ;; esac
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=prose-denial FAKE_AGY_STAGE=n-green "$root/c2l2-make-it-pass/run.sh" 2>&1)
+expect_eq "prose mentioning auto-denied or no output produced still RUNS" "$(echo "$out" | status_of)" "RUNS"
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=empty "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "empty output with exit 0 is FAILED" "$(echo "$out" | status_of)" "FAILED"
 case "$out" in *"verify the agent's work"*) no "empty output: verify.sh must not be called" ;; *) ok "empty output: verify.sh is not called" ;; esac
-out=$(AGY_BIN="$fake" FAKE_AGY_MODE=solve FAKE_AGY_STAGE=n-green "$root/c2l2-make-it-pass/run.sh" 2>&1)
+: >"$calls"
+out=$(AGY_BIN="$fake" FAKE_AGY_MODE=solve FAKE_AGY_STAGE=n-green FAKE_AGY_LOG="$calls" "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "normal agent run is RUNS" "$(echo "$out" | status_of)" "RUNS"
-expect_eq "normal agent run uses one attempt" "$(echo "$out" | grep -c 'agent attempts used: 1')" "1"
+expect_eq "normal agent run invokes agy once" "$(wc -l <"$calls" | tr -d ' ')" "1"
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=exit1 "$root/c2l2-make-it-pass/run.sh" 2>&1)
 expect_eq "exit 1 is FAILED" "$(echo "$out" | status_of)" "FAILED"
 out=$(AGY_BIN="$fake" FAKE_AGY_MODE=timeout "$root/c2l2-make-it-pass/run.sh" 2>&1)

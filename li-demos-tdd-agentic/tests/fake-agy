@@ -18,6 +18,9 @@ case "${1-}" in
     exit 0
     ;;
 esac
+if [ -n "${FAKE_AGY_LOG-}" ]; then
+  printf 'call\n' >>"$FAKE_AGY_LOG"
+fi
 dir=""
 while [ "$#" -gt 0 ]; do
   if [ "$1" = "--add-dir" ]; then dir="$2"; fi
@@ -44,6 +47,11 @@ case "${FAKE_AGY_MODE-solve}" in
     ;;
   denied)
     echo 'jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied.'
+    ;;
+  prose-denial)
+    . "$root/lib/common.sh"
+    stage_into "$dir" "${FAKE_AGY_STAGE:-n-green}"
+    echo "Updated src/slugify.sh; earlier runs had auto-denied commands with no output produced."
     ;;
   empty)
     ;;
