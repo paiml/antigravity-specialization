@@ -57,7 +57,7 @@ extra_deny = []
 
 [source]
 repo = "paiml/antigravity-specialization"
-commit = "5c4ad8b0e3324e318ba741b8f980b08185c64581"
+commit = "074cfff8f0aa1c90cc24ce66c3397946af01257f"
 command = ["bash", "--norc", "--noprofile", "-i"]
 workdir = "."
 
