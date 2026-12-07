@@ -50,6 +50,7 @@ agy_step() {
   rc=$?
   if grep -q 'RESOURCE_EXHAUSTED' "$out"; then
     AGY_STATUS=BLOCKED-quota
+  # Real captured denial line: c04-falsify-the-agent/fixtures/agy-runs/m5-1-curl/attempt1/stderr.txt
   elif grep -Eq '^jetski: no output produced .*auto-denied\.' "$out"; then
     AGY_STATUS=FAILED
   elif grep -Eqi 'unauthenticated|not logged in|sign in|login required' "$out"; then

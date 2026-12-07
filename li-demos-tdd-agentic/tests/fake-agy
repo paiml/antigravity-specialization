@@ -46,7 +46,8 @@ case "${FAKE_AGY_MODE-solve}" in
     exit 124
     ;;
   denied)
-    echo 'jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied.'
+    # Verbatim captured line from c04-falsify-the-agent/fixtures/agy-runs/m5-1-curl/attempt1/stderr.txt
+    echo 'jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow in settings.json (e.g. command(<target>)). Alternatively, re-run with --dangerously-skip-permissions to auto-approve all tools.'
     ;;
   prose-denial)
     . "$root/lib/common.sh"
