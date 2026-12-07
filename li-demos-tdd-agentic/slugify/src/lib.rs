@@ -42,3 +42,6 @@ fn collapse_dashes(text: &str) -> String {
 fn trim_dashes(text: &str) -> String {
     text.trim_matches('-').to_string()
 }
+
+/// Runs the chapter-two lessons for real (see contracts/tdd-agentic-c2l*-v1.yaml).
+pub mod lessons;
