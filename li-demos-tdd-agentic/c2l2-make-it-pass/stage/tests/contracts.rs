@@ -47,7 +47,10 @@ fn output_alphabet() {
 fn no_dash_at_ends_and_no_double_dash() {
     for s in inputs() {
         let out = slugify(&s);
-        assert!(!out.starts_with('-') && !out.ends_with('-'), "{s:?} -> {out:?}");
+        assert!(
+            !out.starts_with('-') && !out.ends_with('-'),
+            "{s:?} -> {out:?}"
+        );
         assert!(!out.contains("--"), "{s:?} -> {out:?}");
     }
 }
