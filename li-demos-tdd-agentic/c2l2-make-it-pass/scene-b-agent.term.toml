@@ -15,6 +15,7 @@ term = "xterm-256color"
 
 [session.env]
 PS1 = "$ "
+GIT_PAGER = "cat"
 TZ = "UTC"
 LC_ALL = "C.UTF-8"
 LANG = "C.UTF-8"
@@ -24,23 +25,31 @@ wait_for = "$"
 timeout_ms = 10000
 
 [[step]]
-send = ["text:./setup.sh ../.run/c2l2-work && cd ../.run/c2l2-work && clear", "enter"]
+send = ["text:./setup.sh ../.run/c2l2-work && cd ../.run/c2l2-work && clear && printf 'STAGE_%s\\n' READY", "enter"]
+
+[[step]]
+wait_for = "STAGE_READY"
+timeout_ms = 30000
 
 [[step]]
 mark = "prompt"
 
 [[step]]
-send = ["text:agy --model claude-sonnet-5-5-medium --mode accept-edits -p 'The tests fail. Make them pass with the smallest change to src/lib.rs. Do not edit any test.'; echo \"agy exit $?\"", "enter"]
+send = ["text:agy --model claude-sonnet-5-5-medium --mode accept-edits -p 'The tests fail. Make them pass with the smallest change to src/lib.rs. Do not edit any test.'; printf 'AGY_EXIT_%d\\n' \"$?\"", "enter"]
 
 [[step]]
-wait_for = "agy exit"
+wait_for = "AGY_EXIT_0"
 timeout_ms = 600000
 
 [[step]]
 mark = "the-change"
 
 [[step]]
-send = ["text:git diff --stat && git diff src/ > ../c2l2-agent.patch && git diff", "enter"]
+send = ["text:git diff --stat && git diff > ../c2l2-agent.patch && git diff && printf 'PATCH_%s\\n' SAVED", "enter"]
+
+[[step]]
+wait_for = "PATCH_SAVED"
+timeout_ms = 30000
 
 [[step]]
 mark = "end"
@@ -57,10 +66,10 @@ extra_deny = []
 
 [source]
 repo = "paiml/antigravity-specialization"
-commit = "e71a41d723379137dac4c24f0eafd8e4055ebf6d"
+commit = "e5cb9fcb72d12d724e7df91820bb0938fb5103b2"
 command = ["bash", "--norc", "--noprofile", "-i"]
 workdir = "li-demos-tdd-agentic/c2l2-make-it-pass"
 
 [[source.shown]]
 path = "setup.sh"
-sha256 = "8d440dd55c0f3eb667e511c1bf73a0635dd4c19d77c6610899a0b3cfa52d2bd3"
+sha256 = "ec4b0777c61397a06280e28fda27b93e5a76400c7af2dcaa55c26f4c6fe5a3d1"
