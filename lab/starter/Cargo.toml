@@ -1,0 +1,9 @@
+[package]
+name = "slugify-lab"
+version = "0.1.0"
+edition = "2021"
+description = "C2 Coursera Lab: spec-first TDD slugify crate (stdlib-only)"
+license = "MIT"
+publish = false
+
+[dependencies]

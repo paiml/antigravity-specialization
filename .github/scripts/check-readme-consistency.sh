@@ -740,7 +740,8 @@ run_checks() { # root
     [ "$CHECKED_READMES" -ge 3 ]        || bad "anti-vacuity" "only $CHECKED_READMES README(s) checked; expected at least 3"
 
     all=$(mktemp)
-    find "$root" -name .git -prune -o -type f -name 'README.md' -print | sort > "$all"
+    # lab/ holds the hand-authored LAB-STD-001 Coursera Lab workspace (verified by lab/check.sh --self-test).
+    find "$root" \( -name .git -o -path "$root/lab" \) -prune -o -type f -name 'README.md' -print | sort > "$all"
     sort -u -o "$OWNED_READMES" "$OWNED_READMES"
     unowned=$(comm -13 "$OWNED_READMES" "$all")
     if [ -n "$unowned" ]; then
