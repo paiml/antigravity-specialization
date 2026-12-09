@@ -41,7 +41,7 @@
 # find and coreutils already on the image — no package install, no third-party
 # action, no interpreter beyond the shell. A fork's code must also never reach
 # a self-hosted machine, which is the other half of why the runner is hosted.
-name: gate
+name: CI
 
 on:
   pull_request:
