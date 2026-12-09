@@ -86,11 +86,20 @@ verify_and_run_tests() {
     cat "$out" >&2
     fail "anti-vacuity: expected at least $MIN_TESTS passing tests, got $passed"
   fi
+  # cargo ran the crate's own code (build.rs, config, the test binary): re-check the pins
+  # after it ran, so a rewrite during the run cannot reach LAB OK.
+  if [ -n "$suite" ]; then
+    verify_pins "$dir"
+  fi
 
   echo "LAB OK: slugify lab passed ($passed/$MIN_TESTS tests green: 5 unit + 3 contract)"
 }
 
-grade_submission() {
+# verify_pins: the grading pins. Cargo.toml and the test file must match their digests,
+# and nothing may run code or change cargo's configuration before the tests do:
+# build.rs (a build script runs before the test binary and could rewrite it) and .cargo/
+# (cargo reads its config from there) are refused.
+verify_pins() {
   dir="$1"
   [ -f "$dir/Cargo.toml" ] || fail "no Cargo.toml in $dir"
   [ -f "$dir/$TEST_REL" ] || fail "grading tests modified: missing $TEST_REL in $dir"
@@ -105,6 +114,13 @@ grade_submission() {
     fail "grading tests modified: $TEST_REL sha256 mismatch (edit only src/lib.rs)"
   fi
 
+  [ ! -e "$dir/build.rs" ] || fail "grading build script present: build.rs is not allowed (edit only src/lib.rs)"
+  [ ! -e "$dir/.cargo" ] || fail "grading cargo config present: .cargo/ is not allowed (edit only src/lib.rs)"
+}
+
+grade_submission() {
+  dir="$1"
+  verify_pins "$dir"
   verify_and_run_tests "$dir" "$TEST_TARGET"
 }
 
@@ -163,6 +179,26 @@ if [ "${1:-}" = "--self-test" ]; then
     *) cat "$st_scratch/tampered.log" >&2; fail "self-test: tampered tests failed for unexpected reason" ;;
   esac
   echo "  PASS tampered grading tests rejected"
+
+  # 3b. A build script or a cargo config directory must be refused before cargo runs.
+  for extra in build.rs .cargo; do
+    rm -rf "${st_scratch:?}/extra"
+    cp -R "$lab/solution" "$st_scratch/extra" || fail "self-test: cannot copy solution"
+    if [ "$extra" = build.rs ]; then
+      printf 'fn main() {}\n' > "$st_scratch/extra/build.rs"
+    else
+      mkdir -p "$st_scratch/extra/.cargo"
+      printf '[build]\nrustflags = []\n' > "$st_scratch/extra/.cargo/config.toml"
+    fi
+    (grade_submission "$st_scratch/extra") > "$st_scratch/extra.log" 2>&1
+    rc=$?
+    [ "$rc" -ne 0 ] || fail "self-test: $extra unexpectedly passed"
+    case $(cat "$st_scratch/extra.log") in
+      *"grading "*"not allowed"*) ;;
+      *) cat "$st_scratch/extra.log" >&2; fail "self-test: $extra rejected for unexpected reason" ;;
+    esac
+    echo "  PASS $extra rejected before cargo runs"
+  done
 
   # 4. Genuine 0-test crate must trigger the anti-vacuity guard.
   vac="$st_scratch/vacuous"

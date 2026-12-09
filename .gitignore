@@ -62,3 +62,7 @@ test_dummy/
 # leading slash anchors it to the repository root and keeps it out of the
 # gate's bare-name allowance.
 /.repo-scope-markers.local
+
+# Cargo writes a lockfile into the lab crates when the lab check runs in a checkout.
+lab/starter/Cargo.lock
+lab/solution/Cargo.lock
