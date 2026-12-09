@@ -4,6 +4,8 @@ Code from the Coursera specialization on Google Antigravity
 
 Each course directory holds that course's worked examples together with the commands to run them.
 
+[![CI](https://github.com/paiml/antigravity-specialization/actions/workflows/ci.yml/badge.svg)](https://github.com/paiml/antigravity-specialization/actions/workflows/ci.yml)
+
 ## Courses
 
 | # | course | what it covers |
