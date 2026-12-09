@@ -24,6 +24,13 @@ file_sha256() {
   fi
 }
 
+# Cargo also reads its configuration from the environment: a compiler wrapper or extra rustc
+# flags run or change code before the tests do, so the grading run drops them.
+clean_cargo_env() {
+  unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER RUSTFLAGS CARGO_ENCODED_RUSTFLAGS \
+    CARGO_BUILD_RUSTC_WRAPPER CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER CARGO_BUILD_RUSTFLAGS
+}
+
 verify_and_run_tests() {
   dir="$1"
   suite="$2"
@@ -34,6 +41,25 @@ verify_and_run_tests() {
   trap 'rm -rf "${scratch:?}"' EXIT INT TERM
   out="$scratch/cargo-test.log"
 
+  # Grade a private copy. Cargo reads config from the crate's ancestor directories and from
+  # $CARGO_HOME (default $HOME/.cargo). The learner can write to the cargo home, so refuse any
+  # cargo config above the copy or in the cargo home, rather than letting it change what the
+  # tests see (for example a rustc-wrapper or a test runner).
+  work="$scratch/crate"
+  cp -R "$dir" "$work" || fail "cannot copy the crate for grading"
+  up="$scratch"
+  while :; do
+    if [ -e "$up/.cargo/config.toml" ] || [ -e "$up/.cargo/config" ]; then
+      fail "cargo config found above the grading copy ($up/.cargo): not allowed"
+    fi
+    [ "$up" = / ] && break
+    up=$(dirname "$up")
+  done
+  cargo_home="${CARGO_HOME:-${HOME:-/}/.cargo}"
+  if [ -e "$cargo_home/config.toml" ] || [ -e "$cargo_home/config" ]; then
+    fail "cargo config found in cargo home ($cargo_home): not allowed for grading"
+  fi
+
   target_dir="${CARGO_TARGET_DIR:-}"
   if [ -z "$target_dir" ] && [ "$lab" != "/home/learner/lab" ]; then
     target_dir="$scratch/target"
@@ -42,13 +68,13 @@ verify_and_run_tests() {
   if [ -n "$suite" ]; then
     if [ -n "$target_dir" ]; then
       (
-        cd "$dir" || exit 1
+        cd "$work" || exit 1; clean_cargo_env
         CARGO_TARGET_DIR="$target_dir" nice -n 10 cargo test -j 8 --test "$suite" --offline
       ) > "$out" 2>&1
       rc=$?
     else
       (
-        cd "$dir" || exit 1
+        cd "$work" || exit 1; clean_cargo_env
         nice -n 10 cargo test -j 8 --test "$suite" --offline
       ) > "$out" 2>&1
       rc=$?
@@ -56,13 +82,13 @@ verify_and_run_tests() {
   else
     if [ -n "$target_dir" ]; then
       (
-        cd "$dir" || exit 1
+        cd "$work" || exit 1; clean_cargo_env
         CARGO_TARGET_DIR="$target_dir" nice -n 10 cargo test -j 8 --offline
       ) > "$out" 2>&1
       rc=$?
     else
       (
-        cd "$dir" || exit 1
+        cd "$work" || exit 1; clean_cargo_env
         nice -n 10 cargo test -j 8 --offline
       ) > "$out" 2>&1
       rc=$?
@@ -86,10 +112,10 @@ verify_and_run_tests() {
     cat "$out" >&2
     fail "anti-vacuity: expected at least $MIN_TESTS passing tests, got $passed"
   fi
-  # cargo ran the crate's own code (build.rs, config, the test binary): re-check the pins
-  # after it ran, so a rewrite during the run cannot reach LAB OK.
+  # cargo ran the crate's own code (build.rs, config, the test binary): re-check the pins of
+  # the copy that was compiled after it ran, so a rewrite during the run cannot reach LAB OK.
   if [ -n "$suite" ]; then
-    verify_pins "$dir"
+    verify_pins "$work"
   fi
 
   echo "LAB OK: slugify lab passed ($passed/$MIN_TESTS tests green: 5 unit + 3 contract)"
@@ -98,7 +124,9 @@ verify_and_run_tests() {
 # verify_pins: the grading pins. Cargo.toml and the test file must match their digests,
 # and nothing may run code or change cargo's configuration before the tests do:
 # build.rs (a build script runs before the test binary and could rewrite it) and .cargo/
-# (cargo reads its config from there) are refused.
+# (cargo reads its config from there) are refused here. verify_and_run_tests also refuses cargo
+# config above the grading copy and in the cargo home, drops the compiler-wrapper and rustc-flag
+# environment variables for the cargo run, and runs these pins again after cargo has run.
 verify_pins() {
   dir="$1"
   [ -f "$dir/Cargo.toml" ] || fail "no Cargo.toml in $dir"
@@ -168,6 +196,22 @@ if [ "${1:-}" = "--self-test" ]; then
   esac
   echo "  PASS solution passes"
 
+  # 2b. A compiler wrapper or rustc flags in the caller's environment must not reach cargo:
+  # /bin/false as RUSTC_WRAPPER would fail every compile if it were inherited.
+  if [ -n "$base_target" ]; then
+    (RUSTC_WRAPPER=/bin/false RUSTFLAGS="--cfg lab_env_probe" CARGO_TARGET_DIR="${base_target}-solution" grade_submission "$lab/solution") > "$st_scratch/env.log" 2>&1
+    rc=$?
+    rm -rf "${base_target}-solution"
+  else
+    (RUSTC_WRAPPER=/bin/false RUSTFLAGS="--cfg lab_env_probe" grade_submission "$lab/solution") > "$st_scratch/env.log" 2>&1
+    rc=$?
+  fi
+  if [ "$rc" -ne 0 ]; then
+    cat "$st_scratch/env.log" >&2
+    fail "self-test: solution failed with RUSTC_WRAPPER and RUSTFLAGS set in the environment"
+  fi
+  echo "  PASS RUSTC_WRAPPER and RUSTFLAGS in the environment do not reach cargo"
+
   # 3. Weakening or replacing tests/slugify.rs must be rejected before grading.
   cp -R "$lab/solution" "$st_scratch/tampered" || fail "self-test: cannot copy solution"
   printf '#[test]\nfn trivial() { assert!(true); }\n' > "$st_scratch/tampered/$TEST_REL"
@@ -199,6 +243,28 @@ if [ "${1:-}" = "--self-test" ]; then
     esac
     echo "  PASS $extra rejected before cargo runs"
   done
+
+  # 3c. Cargo config in the cargo home, or in a directory above the grading copy, must be refused
+  # before cargo runs (the learner can write to the cargo home).
+  mkdir -p "$st_scratch/home-cfg" "$st_scratch/up-cfg/.cargo" || fail "self-test: cannot make config fixtures"
+  printf '[build]\nrustflags = []\n' > "$st_scratch/home-cfg/config.toml"
+  printf '[build]\nrustflags = []\n' > "$st_scratch/up-cfg/.cargo/config.toml"
+  (CARGO_HOME="$st_scratch/home-cfg" grade_submission "$lab/solution") > "$st_scratch/home-cfg.log" 2>&1
+  rc=$?
+  [ "$rc" -ne 0 ] || fail "self-test: a config in the cargo home unexpectedly passed"
+  case $(cat "$st_scratch/home-cfg.log") in
+    *"cargo config found in cargo home"*) ;;
+    *) cat "$st_scratch/home-cfg.log" >&2; fail "self-test: a config in the cargo home rejected for unexpected reason" ;;
+  esac
+  echo "  PASS cargo config in the cargo home rejected before cargo runs"
+  (TMPDIR="$st_scratch/up-cfg" grade_submission "$lab/solution") > "$st_scratch/up-cfg.log" 2>&1
+  rc=$?
+  [ "$rc" -ne 0 ] || fail "self-test: a config above the grading copy unexpectedly passed"
+  case $(cat "$st_scratch/up-cfg.log") in
+    *"cargo config found above the grading copy"*) ;;
+    *) cat "$st_scratch/up-cfg.log" >&2; fail "self-test: a config above the grading copy rejected for unexpected reason" ;;
+  esac
+  echo "  PASS cargo config above the grading copy rejected before cargo runs"
 
   # 4. Genuine 0-test crate must trigger the anti-vacuity guard.
   vac="$st_scratch/vacuous"
