@@ -4,7 +4,7 @@
 /// lowercase, spaces to dashes, keep only `a-z`/`0-9`/`-`,
 /// collapse consecutive dashes, and trim dashes from both ends.
 pub fn slugify(text: &str) -> String {
-    let lowered = text.to_lowercase();
+    let lowered = text.to_ascii_lowercase();
     let dashed = lowered.replace(' ', "-");
     let clean: String = dashed
         .chars()

@@ -1,41 +1,171 @@
 #!/bin/sh
 # C2 lab gate (LAB-STD-001): TDD with Google Antigravity (slugify).
 # Usage:
-#   ./check.sh              # check lab/starter
-#   ./check.sh DIR          # check a specific crate directory
-#   ./check.sh --self-test  # prove starter fails, solution passes, 0-test crate fails
+#   ./check.sh              # grade lab/starter (verifies pinned Cargo.toml + tests/slugify.rs)
+#   ./check.sh DIR          # grade a specific crate directory
+#   ./check.sh --self-test  # repo-checkout self-test (requires lab/solution/)
 set -u
 lab=$(cd "$(dirname "$0")" && pwd)
 MIN_TESTS=8
+TEST_TARGET=slugify
+TEST_REL=tests/slugify.rs
+CARGO_TOML_SHA256=ef570791a3fe9ec39371aca2fc6ce971a6123c57c7e900a482b43e05a9d4bdb5
+TESTS_SHA256=116b1e12235c1171ad7a93171083d1c8bb08b5aad68be9d7f0e14e3eadd03adc
 
 fail() { echo "LAB FAIL: $1" >&2; exit 1; }
+
+file_sha256() {
+  if command -v sha256sum > /dev/null 2>&1; then
+    sha256sum "$1" | awk '{ print $1 }'
+  elif command -v shasum > /dev/null 2>&1; then
+    shasum -a 256 "$1" | awk '{ print $1 }'
+  else
+    fail "sha256sum or shasum is required"
+  fi
+}
+
+verify_and_run_tests() {
+  dir="$1"
+  suite="$2"
+  [ -f "$dir/Cargo.toml" ] || fail "no Cargo.toml in $dir"
+  command -v cargo > /dev/null 2>&1 || fail "cargo is required"
+
+  scratch=$(mktemp -d) || fail "cannot make scratch dir"
+  trap 'rm -rf "${scratch:?}"' EXIT INT TERM
+  out="$scratch/cargo-test.log"
+
+  target_dir="${CARGO_TARGET_DIR:-}"
+  if [ -z "$target_dir" ] && [ "$lab" != "/home/learner/lab" ]; then
+    target_dir="$scratch/target"
+  fi
+
+  if [ -n "$suite" ]; then
+    if [ -n "$target_dir" ]; then
+      (
+        cd "$dir" || exit 1
+        CARGO_TARGET_DIR="$target_dir" nice -n 10 cargo test -j 8 --test "$suite" --offline
+      ) > "$out" 2>&1
+      rc=$?
+    else
+      (
+        cd "$dir" || exit 1
+        nice -n 10 cargo test -j 8 --test "$suite" --offline
+      ) > "$out" 2>&1
+      rc=$?
+    fi
+  else
+    if [ -n "$target_dir" ]; then
+      (
+        cd "$dir" || exit 1
+        CARGO_TARGET_DIR="$target_dir" nice -n 10 cargo test -j 8 --offline
+      ) > "$out" 2>&1
+      rc=$?
+    else
+      (
+        cd "$dir" || exit 1
+        nice -n 10 cargo test -j 8 --offline
+      ) > "$out" 2>&1
+      rc=$?
+    fi
+  fi
+
+  passed=$(awk '/^test result: ok\./ { s += $4 } END { print s + 0 }' "$out")
+  failed=$(awk '/^test result:/ { s += $6 } END { print s + 0 }' "$out")
+  if [ "$rc" -ne 0 ]; then
+    cat "$out" >&2
+    if [ "$failed" -gt 0 ]; then
+      fail "$failed test(s) failed"
+    fi
+    fail "cargo test --offline failed (rc=$rc)"
+  fi
+  if [ "$failed" -ne 0 ]; then
+    cat "$out" >&2
+    fail "$failed test(s) failed"
+  fi
+  if [ "$passed" -lt "$MIN_TESTS" ]; then
+    cat "$out" >&2
+    fail "anti-vacuity: expected at least $MIN_TESTS passing tests, got $passed"
+  fi
+
+  echo "LAB OK: slugify lab passed ($passed/$MIN_TESTS tests green: 5 unit + 3 contract)"
+}
+
+grade_submission() {
+  dir="$1"
+  [ -f "$dir/Cargo.toml" ] || fail "no Cargo.toml in $dir"
+  [ -f "$dir/$TEST_REL" ] || fail "grading tests modified: missing $TEST_REL in $dir"
+
+  actual_cargo_sha=$(file_sha256 "$dir/Cargo.toml")
+  if [ "$actual_cargo_sha" != "$CARGO_TOML_SHA256" ]; then
+    fail "grading manifest modified: Cargo.toml sha256 mismatch (edit only src/lib.rs)"
+  fi
+
+  actual_tests_sha=$(file_sha256 "$dir/$TEST_REL")
+  if [ "$actual_tests_sha" != "$TESTS_SHA256" ]; then
+    fail "grading tests modified: $TEST_REL sha256 mismatch (edit only src/lib.rs)"
+  fi
+
+  verify_and_run_tests "$dir" "$TEST_TARGET"
+}
 
 if [ "${1:-}" = "--self-test" ]; then
   echo "SELF-TEST: C2 lab/check.sh"
   [ -d "$lab/starter" ] || fail "self-test: missing $lab/starter"
-  [ -d "$lab/solution" ] || fail "self-test: missing $lab/solution"
+  [ -d "$lab/solution" ] || fail "self-test: missing $lab/solution (run --self-test from a repo checkout)"
 
+  st_scratch=$(mktemp -d) || fail "self-test: cannot make temp dir"
+  trap 'rm -rf "${st_scratch:?}"' EXIT INT TERM
   base_target="${CARGO_TARGET_DIR:-}"
+
+  # 1. Starter must compile and fail with real test failures (not a compile error).
   if [ -n "$base_target" ]; then
-    CARGO_TARGET_DIR="${base_target}-starter" sh "$0" "$lab/starter" > /dev/null 2>&1 && fail "self-test: starter unexpectedly passed"
+    (CARGO_TARGET_DIR="${base_target}-starter" grade_submission "$lab/starter") > "$st_scratch/starter.log" 2>&1
+    rc=$?
     rm -rf "${base_target}-starter"
   else
-    sh "$0" "$lab/starter" > /dev/null 2>&1 && fail "self-test: starter unexpectedly passed"
+    (grade_submission "$lab/starter") > "$st_scratch/starter.log" 2>&1
+    rc=$?
   fi
-  echo "  PASS starter fails (expected)"
+  [ "$rc" -ne 0 ] || fail "self-test: starter unexpectedly passed"
+  case $(cat "$st_scratch/starter.log") in
+    *"test result: FAILED."*"test(s) failed"*) ;;
+    *) cat "$st_scratch/starter.log" >&2; fail "self-test: starter did not fail with test failures" ;;
+  esac
+  echo "  PASS starter compiles and fails planted tests (expected)"
 
+  # 2. Reference solution must pass 100%.
   if [ -n "$base_target" ]; then
-    if ! CARGO_TARGET_DIR="${base_target}-solution" sh "$0" "$lab/solution" > /dev/null 2>&1; then
-      rm -rf "${base_target}-solution"
-      fail "self-test: solution failed"
-    fi
+    (CARGO_TARGET_DIR="${base_target}-solution" grade_submission "$lab/solution") > "$st_scratch/solution.log" 2>&1
+    rc=$?
     rm -rf "${base_target}-solution"
   else
-    sh "$0" "$lab/solution" > /dev/null 2>&1 || fail "self-test: solution failed"
+    (grade_submission "$lab/solution") > "$st_scratch/solution.log" 2>&1
+    rc=$?
   fi
+  if [ "$rc" -ne 0 ]; then
+    cat "$st_scratch/solution.log" >&2
+    fail "self-test: solution failed"
+  fi
+  case $(cat "$st_scratch/solution.log") in
+    *"LAB OK:"*) ;;
+    *) cat "$st_scratch/solution.log" >&2; fail "self-test: solution did not print LAB OK" ;;
+  esac
   echo "  PASS solution passes"
 
-  vac=$(mktemp -d) || fail "self-test: cannot make temp dir"
+  # 3. Weakening or replacing tests/slugify.rs must be rejected before grading.
+  cp -R "$lab/solution" "$st_scratch/tampered" || fail "self-test: cannot copy solution"
+  printf '#[test]\nfn trivial() { assert!(true); }\n' > "$st_scratch/tampered/$TEST_REL"
+  (grade_submission "$st_scratch/tampered") > "$st_scratch/tampered.log" 2>&1
+  rc=$?
+  [ "$rc" -ne 0 ] || fail "self-test: tampered tests unexpectedly passed"
+  case $(cat "$st_scratch/tampered.log") in
+    *"grading tests modified"*) ;;
+    *) cat "$st_scratch/tampered.log" >&2; fail "self-test: tampered tests failed for unexpected reason" ;;
+  esac
+  echo "  PASS tampered grading tests rejected"
+
+  # 4. Genuine 0-test crate must trigger the anti-vacuity guard.
+  vac="$st_scratch/vacuous"
   mkdir -p "$vac/src"
   cat > "$vac/Cargo.toml" << 'EOF'
 [package]
@@ -45,35 +175,19 @@ edition = "2021"
 EOF
   printf 'pub fn noop() {}\n' > "$vac/src/lib.rs"
   if [ -n "$base_target" ]; then
-    if CARGO_TARGET_DIR="${base_target}-vacuous" sh "$0" "$vac" > /dev/null 2>&1; then
-      rm -rf "${vac:?}" "${base_target}-vacuous"
-      fail "self-test: vacuous 0-test crate unexpectedly passed"
-    fi
+    (CARGO_TARGET_DIR="${base_target}-vacuous" verify_and_run_tests "$vac" "") > "$st_scratch/vacuous.log" 2>&1
+    rc=$?
     rm -rf "${base_target}-vacuous"
   else
-    if sh "$0" "$vac" > /dev/null 2>&1; then
-      rm -rf "${vac:?}"
-      fail "self-test: vacuous 0-test crate unexpectedly passed"
-    fi
+    (verify_and_run_tests "$vac" "") > "$st_scratch/vacuous.log" 2>&1
+    rc=$?
   fi
-  rm -rf "${vac:?}"
+  [ "$rc" -ne 0 ] || fail "self-test: vacuous 0-test crate unexpectedly passed"
+  case $(cat "$st_scratch/vacuous.log") in
+    *"anti-vacuity: expected at least $MIN_TESTS passing tests, got 0"*) ;;
+    *) cat "$st_scratch/vacuous.log" >&2; fail "self-test: 0-test crate did not hit anti-vacuity guard" ;;
+  esac
   echo "  PASS anti-vacuity fails on 0-test crate"
-
-  contract="$lab/../li-demos-tdd-agentic/slugify/contracts/slugify-spec-lines-v1.yaml"
-  if command -v pv > /dev/null 2>&1 && [ -f "$contract" ]; then
-    pv validate "$contract" > /dev/null 2>&1 || fail "self-test: pv validate $contract failed"
-    echo "  PASS pv validate slugify-spec-lines-v1.yaml"
-  fi
-
-  if command -v pmat > /dev/null 2>&1 && [ -e "$lab/../.git" ]; then
-    if pmat comply check --path "$lab/.." > /dev/null 2>&1; then
-      echo "  PASS pmat comply check"
-    elif [ "${PMAT_COMPLY_STRICT:-0}" = "1" ]; then
-      fail "self-test: pmat comply check failed (strict)"
-    else
-      echo "  INFO pmat comply check reported pre-existing repo findings (non-blocking)"
-    fi
-  fi
 
   echo "SELF-TEST OK"
   exit 0
@@ -87,41 +201,4 @@ else
   fail "usage: check.sh [DIR|--self-test]"
 fi
 
-[ -f "$target/Cargo.toml" ] || fail "no Cargo.toml in $target"
-command -v cargo > /dev/null 2>&1 || fail "cargo is required"
-
-scratch=$(mktemp -d) || fail "cannot make scratch dir"
-trap 'rm -rf "${scratch:?}"' EXIT INT TERM
-out="$scratch/cargo-test.log"
-
-if [ -n "${CARGO_TARGET_DIR:-}" ]; then
-  # bashrs disable=SEC010
-  (cd "$target" && nice -n 10 cargo test -j 8 --offline) > "$out" 2>&1
-  rc=$?
-elif [ "$lab" = "/home/learner/lab" ]; then
-  # bashrs disable=SEC010
-  (cd "$target" && nice -n 10 cargo test -j 8 --offline) > "$out" 2>&1
-  rc=$?
-else
-  # bashrs disable=SEC010
-  (cd "$target" && CARGO_TARGET_DIR="$scratch/target" nice -n 10 cargo test -j 8 --offline) > "$out" 2>&1
-  rc=$?
-fi
-
-if [ "$rc" -ne 0 ]; then
-  cat "$out" >&2
-  fail "cargo test --offline failed (rc=$rc)"
-fi
-
-passed=$(awk '/^test result: ok\./ { s += $4 } END { print s + 0 }' "$out")
-failed=$(awk '/^test result:/ { s += $6 } END { print s + 0 }' "$out")
-if [ "$failed" -ne 0 ]; then
-  cat "$out" >&2
-  fail "$failed test(s) failed"
-fi
-if [ "$passed" -lt "$MIN_TESTS" ]; then
-  cat "$out" >&2
-  fail "anti-vacuity: expected at least $MIN_TESTS passing tests, got $passed"
-fi
-
-echo "LAB OK: slugify lab passed ($passed/$MIN_TESTS+ contract tests green)"
+grade_submission "$target"

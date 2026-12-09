@@ -740,8 +740,9 @@ run_checks() { # root
     [ "$CHECKED_READMES" -ge 3 ]        || bad "anti-vacuity" "only $CHECKED_READMES README(s) checked; expected at least 3"
 
     all=$(mktemp)
-    # lab/ holds the hand-authored LAB-STD-001 Coursera Lab workspace (verified by lab/check.sh --self-test).
-    find "$root" \( -name .git -o -path "$root/lab" \) -prune -o -type f -name 'README.md' -print | sort > "$all"
+    # lab/README.md is the hand-authored Coursera Lab learner guide (not TOML-generated);
+    # any other README under lab/ is still caught as unowned.
+    find "$root" -name .git -prune -o -type f -name 'README.md' ! -path "${root%/}/lab/README.md" -print | sort > "$all"
     sort -u -o "$OWNED_READMES" "$OWNED_READMES"
     unowned=$(comm -13 "$OWNED_READMES" "$all")
     if [ -n "$unowned" ]; then
@@ -870,6 +871,12 @@ self_test() {
     d=$(mkcopy vacuous)
     find "$d" -name '*.toml' -delete
     st_arm "nothing to check" "$d" yes "anti-vacuity"
+
+    # J. Only lab/README.md is exempt; a stray README nested under lab/ must FAIL.
+    d=$(mkcopy lab_stray)
+    mkdir -p "$d/lab/starter"
+    printf '# Stray lab README\n' > "$d/lab/starter/README.md"
+    st_arm "stray README under lab/" "$d" yes "no TOML in this repo claims"
 
     printf '\nself-test: %d ok, %d failed\n' "$selftest_pass" "$selftest_fail"
     [ "$selftest_fail" -eq 0 ]

@@ -9,6 +9,8 @@ fn lowercases_and_replaces_spaces() {
 fn strips_punctuation_and_symbols() {
     assert_eq!(slugify("Hello, World!"), "hello-world");
     assert_eq!(slugify("TDD @ 100% #rust"), "tdd-100-rust");
+    // Non-ASCII Kelvin sign U+212A is not an ASCII letter and must be stripped.
+    assert_eq!(slugify("\u{212A}elvin"), "elvin");
 }
 
 #[test]

@@ -6,5 +6,5 @@
 
 /// Turn `text` into a URL-safe slug obeying `SPEC.md`.
 pub fn slugify(text: &str) -> String {
-    text.to_lowercase().replace(' ', "-")
+    text.to_ascii_lowercase().replace(' ', "-")
 }
