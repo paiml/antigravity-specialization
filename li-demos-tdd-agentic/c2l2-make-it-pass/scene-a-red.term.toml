@@ -1,0 +1,75 @@
+# scene-a-red.term.toml: lesson 2.1.2 take A (cargo host, never lambda): the approved tests are committed and cargo test is red.
+schema_version = 1
+
+[contract]
+name = "tdd-agentic-c2l2-red"
+description = "Lesson 2.1.2 take A: the approved tests are the last commit and cargo test fails because dashes at the ends are not trimmed."
+
+[session]
+command = ["bash", "--norc", "--noprofile", "-i"]
+cwd = "li-demos-tdd-agentic/c2l2-make-it-pass"
+cols = 110
+rows = 34
+host = "none"
+term = "xterm-256color"
+
+[session.env]
+PS1 = "$ "
+GIT_PAGER = "cat"
+TZ = "UTC"
+LC_ALL = "C.UTF-8"
+LANG = "C.UTF-8"
+
+[[step]]
+wait_for = "$"
+timeout_ms = 10000
+
+[[step]]
+send = ["text:./setup.sh ../.run/c2l2-work && cd ../.run/c2l2-work && clear && printf 'STAGE_%s\\n' READY", "enter"]
+
+[[step]]
+wait_for = "STAGE_READY"
+timeout_ms = 30000
+
+[[step]]
+mark = "approved-tests"
+
+[[step]]
+send = ["text:git log --oneline -1 && printf 'LOG_%s\\n' DONE", "enter"]
+
+[[step]]
+wait_for = "LOG_DONE"
+timeout_ms = 10000
+
+[[step]]
+mark = "red"
+
+[[step]]
+send = ["text:cargo test; printf 'RED_EXIT_%d\\n' \"$?\"", "enter"]
+
+[[step]]
+wait_for = "RED_EXIT_101"
+timeout_ms = 600000
+
+[[step]]
+mark = "end"
+
+[render]
+fps = 12
+cell_width = 9
+cell_height = 18
+font_family = "JetBrains Mono"
+theme = "rmedia-dark"
+
+[scan]
+extra_deny = []
+
+[source]
+repo = "paiml/antigravity-specialization"
+commit = "e5cb9fcb72d12d724e7df91820bb0938fb5103b2"
+command = ["bash", "--norc", "--noprofile", "-i"]
+workdir = "li-demos-tdd-agentic/c2l2-make-it-pass"
+
+[[source.shown]]
+path = "setup.sh"
+sha256 = "ec4b0777c61397a06280e28fda27b93e5a76400c7af2dcaa55c26f4c6fe5a3d1"
