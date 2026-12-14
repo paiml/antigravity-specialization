@@ -41,7 +41,8 @@ agy_pin() {
 }
 
 # agy_step DIR PROMPTFILE: one non-interactive agent turn inside DIR.
-# Sets AGY_STATUS to RAN, BLOCKED-quota, BLOCKED-auth or FAILED. No login is ever attempted.
+# Sets AGY_STATUS to RAN, BLOCKED-quota, BLOCKED-auth or FAILED (including when agy
+# soft-denies a tool call in print mode and exits 0). No login is ever attempted.
 agy_step() {
   local out="$1/.agy-out" rc
   banner "agent step: agy --mode accept-edits --print"
@@ -49,9 +50,14 @@ agy_step() {
   rc=$?
   if grep -q 'RESOURCE_EXHAUSTED' "$out"; then
     AGY_STATUS=BLOCKED-quota
+  # Real captured denial line: c04-falsify-the-agent/fixtures/agy-runs/m5-1-curl/attempt1/stderr.txt
+  elif grep -Eq '^jetski: no output produced .*auto-denied\.' "$out"; then
+    AGY_STATUS=FAILED
   elif grep -Eqi 'unauthenticated|not logged in|sign in|login required' "$out"; then
     AGY_STATUS=BLOCKED-auth
   elif [ "$rc" -ne 0 ]; then
+    AGY_STATUS=FAILED
+  elif [ -z "$(tr -d '[:space:]' <"$out")" ]; then
     AGY_STATUS=FAILED
   else
     AGY_STATUS=RAN
@@ -66,9 +72,11 @@ agy_step() {
 # run on a hand-written REFERENCE solution so the check itself is still shown (labelled as such).
 agent_lesson() {
   local d r
+  # One attempt per run: agy soft-denies a tool call in print mode and still exits 0, so a denied run is FAILED, never retried.
   d=$(new_work agent)
   stage_into "$d" "$1"
   agy_step "$d" "$ROOT/prompts/$2"
+  printf 'agent attempts used: 1\n'
   case "$AGY_STATUS" in
     RAN)
       banner "verify the agent's work"
