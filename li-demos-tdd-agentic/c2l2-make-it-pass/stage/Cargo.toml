@@ -1,0 +1,9 @@
+[package]
+name = "slugify"
+version = "0.1.0"
+edition = "2021"
+description = "Spec-first slugify demo for the test-driven agentic development course"
+license = "MIT"
+publish = false
+
+[dependencies]
